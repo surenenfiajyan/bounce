@@ -186,8 +186,8 @@
 		let interval = null;
 
 		function generate() {
-			if (bouncesLeft === 0) {
-				++bouncesLeft;
+			if (bouncesLeft <= 0) {
+				bouncesLeft = 1;
 			}
 
 			const randomAngle = Math.floor(360 * Math.random());
@@ -247,7 +247,7 @@
 
 			interval = setInterval(() => {
 				for (let i = 0; i < 20; ++i) {
-					if (bouncesLeft <= 0 || !pointCoords.length) {
+					if (bouncesLeft < 0 || !pointCoords.length) {
 						stop();
 						return;
 					}
