@@ -127,6 +127,26 @@
 
 		let canvasClicked = false;
 
+		function updateAngleFromCanvas(ev) {
+			const box = mainCanvas.getBoundingClientRect();
+			const scale = mainCanvas.width / (box.width - 20);
+
+			let curX = x, curY = y;
+
+			if (window.TouchEvent && ev instanceof TouchEvent) {
+				const targetTouch = [...ev.targetTouches].reduce((acc, curr) => curr.force < acc.force ? curr : acc);
+				curX = (targetTouch.clientX - box.x - 10) * scale;
+				curY = (targetTouch.clientY - box.y - 10) * scale;
+				ev.preventDefault();
+			} else if (ev instanceof MouseEvent) {
+				curX = (ev.clientX - box.x - 10) * scale;
+				curY = (ev.clientY - box.y - 10) * scale;
+			}
+
+			angleInput.valueAsNumber = (360 + Math.floor(180 * Math.atan2(curY - y, curX - x) / Math.PI)) % 360;
+			angleInput.oninput();
+		}
+
 		function updateCoordsFromCanvas(ev) {
 			const box = mainCanvas.getBoundingClientRect();
 			const scale = mainCanvas.width / (box.width - 20);
@@ -150,12 +170,16 @@
 		}
 
 		window.addEventListener('mousemove', ev => {
-			if (ev.buttons !== 1 || !canvasClicked) {
+			if (ev instanceof MouseEvent && ev.buttons === 0 || !canvasClicked) {
 				canvasClicked = false;
 				return;
 			}
 
-			updateCoordsFromCanvas(ev);
+			if (ev instanceof MouseEvent && ev.buttons !== 1) {
+				updateAngleFromCanvas(ev);
+			} else {
+				updateCoordsFromCanvas(ev);
+			}
 		});
 
 		window.addEventListener('touchmove', ev => {
@@ -163,7 +187,11 @@
 				return;
 			}
 
-			updateCoordsFromCanvas(ev);
+			if (ev instanceof TouchEvent && ev.targetTouches.length > 1) {
+				updateAngleFromCanvas(ev);
+			} else {
+				updateCoordsFromCanvas(ev);
+			}
 		});
 
 		window.addEventListener('touchend', ev => {
@@ -180,8 +208,31 @@
 			}
 
 			canvasClicked = true;
-			updateCoordsFromCanvas(ev);
+
+			if (ev instanceof MouseEvent && ev.buttons !== 1 || ev instanceof TouchEvent && ev.targetTouches.length > 1) {
+				updateAngleFromCanvas(ev);
+			} else {
+				updateCoordsFromCanvas(ev);
+			}
 		};
+
+		mainCanvas.onwheel = ev => {
+			if (interval !== null) {
+				return;
+			}
+
+			ev.preventDefault();
+
+			if (ev.deltaY > 0) {
+				angleInput.valueAsNumber = (angleInput.valueAsNumber + 1) % 360;
+			} else {
+				angleInput.valueAsNumber = (angleInput.valueAsNumber + 359) % 360;
+			}
+
+			angleInput.oninput();
+		};
+
+		mainCanvas.oncontextmenu = ev => ev.preventDefault();
 
 		let interval = null;
 
